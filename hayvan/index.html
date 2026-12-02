@@ -436,52 +436,57 @@ function excelAl(){
 }
 
 /* ============ TELEFONA KURULUM ============ */
+// Akış (Android): Telefona Kur → (WhatsApp içindeyse) otomatik Chrome'a geç → Chrome "Yükle?" sorar → bitti
 const UA = navigator.userAgent;
 const IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
 const ANDROID = /Android/i.test(UA);
-const SAMSUNG = /SamsungBrowser/i.test(UA);
 const KURULU = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const CHROMEDA = new URLSearchParams(location.search).has("c");   // Chrome'a biz geçirdiysek
 const ADRES = location.host + location.pathname.replace(/index\.html$/,"");
 let kurulumIstegi = null;
-window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); kurulumIstegi = e; });
+window.addEventListener("beforeinstallprompt", e=>{
+  e.preventDefault(); kurulumIstegi = e;
+  // Kurulum ekranı açıksa "Yükle" düğmesini hemen göster
+  if($("#kur").classList.contains("acik") && !IOS) kurEkrani("hazir");
+});
 window.addEventListener("appinstalled", ()=>{ kurEkrani("bitti"); });
 
 function chromeLinki(){
-  return "intent://"+ADRES+"#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url="+encodeURIComponent("https://"+ADRES)+";end";
+  const hedef = ADRES+"?c=1";
+  return "intent://"+hedef+"#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url="+encodeURIComponent("https://"+hedef)+";end";
 }
 function kurEkrani(durum){
   const k = $("#kur");
   if(durum===false){ k.classList.remove("acik"); return; }
+  if((durum===undefined || durum==="chromeMenu") && kurulumIstegi) durum="hazir";
   let ic = `<img class="logo" src="icon-512.png" alt=""><h2>Hayvan Defteri</h2>`;
-  const gec = `<button class="gec" onclick="kurGec()">Şimdilik geç</button>`;
+  const gec = `<button class="gec" onclick="kurGec()">Kurmadan devam et</button>`;
 
   if(durum==="bitti"){
     ic += `<p>✅ <b>Kuruldu!</b></p>
-      <div class="adim">Telefonun ana ekranında <b>🐄 Hayvan Defteri</b> simgesi çıktı.<br><br>Bu sayfayı kapat, bundan sonra hep <b>o simgeden</b> aç.</div>
+      <div class="adim">Telefonun ana ekranına <b>🐄 Hayvan Defteri</b> simgesi geldi.<br><br>Bundan sonra hep <b>o simgeden</b> aç.</div>
       <button class="buyuk" onclick="kurEkrani(false)">Tamam</button>`;
   }
-  else if(durum==="bekle"){
-    ic += `<p style="margin-top:30px">⏳ Hazırlanıyor…</p>`;
+  else if(durum==="hazir"){
+    ic += `<p>Aşağıdaki düğmeye bas, çıkan soruda <b>"Yükle"</b> de.</p>
+      <button class="buyuk" onclick="kurBas()">📲 Telefona Kur</button>${gec}`;
   }
   else if(IOS){
     ic += `<p>iPhone'a kurmak için:</p>
-      <div class="adim"><b class="no">1</b>Ekranın <b>en altındaki</b> şu simgeye bas: <span style="font-size:26px;vertical-align:middle">⬆️</span> <span class="kucuk" style="color:#fff">(kare içinde yukarı ok)</span><br><br>
-        <span style="font-size:16px">Bu simge yoksa, köşedeki <b>pusulaya 🧭</b> bas; sayfa Safari'de açılır, sonra ⬆️'ye bas.</span></div>
-      <div class="adim"><b class="no">2</b>Açılan listede aşağı kaydır, <b>"Ana Ekrana Ekle"</b>ye bas</div>
-      <div class="adim"><b class="no">3</b>Sağ üstteki <b>"Ekle"</b>ye bas. Bitti!</div>${gec}`;
+      <div class="adim"><b class="no">1</b>Ekranın <b>en altındaki</b> <span style="font-size:26px;vertical-align:middle">⬆️</span> simgesine bas<br>
+        <span style="font-size:16px">(Yoksa köşedeki <b>pusulaya 🧭</b> bas, sonra ⬆️'ye bas)</span></div>
+      <div class="adim"><b class="no">2</b><b>"Ana Ekrana Ekle"</b>ye bas</div>
+      <div class="adim"><b class="no">3</b><b>"Ekle"</b>ye bas. Bitti!</div>${gec}`;
   }
-  else if(durum==="chrome"){
-    // Kurulum penceresi çıkmadı: büyük ihtimalle WhatsApp'ın içinde açıldı
-    ic += `<p>Kurulum <b>Chrome</b> içinde yapılır.</p>
-      <a class="buyuk" style="text-decoration:none" href="${chromeLinki()}">1️⃣ Chrome'da aç</a>
-      <p style="font-size:17px">Sayfa Chrome'da açılınca orada tekrar <b>"📲 Telefona Kur"</b>a bas.</p>
-      ${SAMSUNG?`<div class="adim">Samsung tarayıcısında da kurabilirsin: <b>en alttaki ☰</b> (üç çizgi) → <b>"Sayfayı ekle"</b> → <b>"Ana ekran"</b></div>`:""}
-      <div class="adim" style="font-size:16px">Olmazsa: <b>Chrome</b> uygulamasını aç, en üstteki adres yerine şunu yaz:<br><b style="font-size:19px;user-select:all">${ADRES}</b></div>
-      <button class="buyuk" style="background:rgba(255,255,255,.2);color:#fff;box-shadow:none;font-size:18px" onclick="kurBas()">📲 Tekrar dene</button>${gec}`;
+  else if(durum==="chromeMenu"){
+    // Chrome'dayız ama Chrome henüz soru penceresini hazırlamadı
+    ic += `<p>Neredeyse bitti!</p>
+      <div class="adim" style="text-align:center">Ekranın <b>en üstünde, sağ köşede</b> üst üste 3 nokta var: <b style="font-size:28px">⋮</b><br>Ona bas.</div>
+      <div class="adim" style="text-align:center"><b>"Ana ekrana ekle"</b> veya <b>"Uygulamayı yükle"</b> yazısına bas, sonra <b>"Yükle"</b> de.</div>
+      <p class="kucuk" style="color:rgba(255,255,255,.8)">Ya da biraz bekle: bu ekranda kendiliğinden <b>"Telefona Kur"</b> düğmesi çıkacak.</p>${gec}`;
   }
   else {
     ic += `<p>Hayvanların aşı, iğne, tohumlama ve doğum defteri.</p>
-      <p>Telefonuna kur, internet olmadan da çalışsın 👇</p>
       <button class="buyuk" onclick="kurBas()">📲 Telefona Kur</button>${gec}`;
   }
   $("#kurIc").innerHTML = ic;
@@ -489,19 +494,21 @@ function kurEkrani(durum){
 }
 async function kurBas(){
   if(IOS){ kurEkrani("ios"); return; }
-  if(!kurulumIstegi){
-    kurEkrani("bekle");
-    // Chrome kurulum iznini birkaç saniye içinde verir; bekle
-    for(let i=0;i<20 && !kurulumIstegi;i++) await new Promise(r=>setTimeout(r,200));
-  }
   if(kurulumIstegi){
     const ist = kurulumIstegi; kurulumIstegi = null;
     ist.prompt();
     const r = await ist.userChoice;
-    kurEkrani(r.outcome==="accepted" ? "bitti" : undefined);
-  } else kurEkrani("chrome");
+    kurEkrani(r.outcome==="accepted" ? "bitti" : "ilk");
+    return;
+  }
+  // Soru penceresi yok: büyük ihtimalle WhatsApp'ın içindeyiz → Chrome'da aç
+  if(ANDROID && !CHROMEDA){ location.href = chromeLinki(); return; }
+  kurEkrani("chromeMenu");
 }
-function kurGec(){ sessionStorage.setItem("hd_gec","1"); kurEkrani(false); if(location.hash.startsWith("#liste")||!location.hash) git("liste"); }
+function kurGec(){
+  sessionStorage.setItem("hd_gec","1"); kurEkrani(false);
+  if(location.hash.startsWith("#liste")||!location.hash) git("liste");
+}
 function kurBandi(){
   if(KURULU()) return "";
   return `<div class="kart" style="background:var(--yesil);color:#fff;cursor:pointer;border:0" onclick="kurEkrani()">📲 <b>Telefona kur</b> — ana ekrana simge koy, internetsiz çalışsın</div>`;
@@ -512,10 +519,10 @@ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>git(b.dataset.g
 (function(){
   const [e,id] = location.hash.slice(1).split("/");
   git(["detay","duzenle"].includes(e)&&id ? e : (["liste","yeni","yedek"].includes(e)?e:"liste"), id);
-  if(!KURULU() && !sessionStorage.getItem("hd_gec") && (ANDROID||IOS)) kurEkrani();
+  if(!KURULU() && (CHROMEDA || (!sessionStorage.getItem("hd_gec") && (ANDROID||IOS)))) kurEkrani(CHROMEDA?"chromeMenu":undefined);
 })();
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
-  navigator.serviceWorker.register("sw.js").catch(()=>{});
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{});
 }
 </script>
 </body>
