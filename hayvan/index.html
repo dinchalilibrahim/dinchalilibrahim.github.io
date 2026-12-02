@@ -439,54 +439,67 @@ function excelAl(){
 const UA = navigator.userAgent;
 const IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
 const ANDROID = /Android/i.test(UA);
-const UYGULAMA_ICI = /; wv\)|WhatsApp|FBAN|FBAV|Instagram/i.test(UA);   // WhatsApp vb. içinde açıldıysa
+const SAMSUNG = /SamsungBrowser/i.test(UA);
 const KURULU = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const ADRES = location.host + location.pathname.replace(/index\.html$/,"");
 let kurulumIstegi = null;
 window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); kurulumIstegi = e; });
-window.addEventListener("appinstalled", ()=>{ localStorage.setItem("hd_kuruldu","1"); kurEkrani("bitti"); });
+window.addEventListener("appinstalled", ()=>{ kurEkrani("bitti"); });
 
+function chromeLinki(){
+  return "intent://"+ADRES+"#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url="+encodeURIComponent("https://"+ADRES)+";end";
+}
 function kurEkrani(durum){
   const k = $("#kur");
   if(durum===false){ k.classList.remove("acik"); return; }
-  const chromeLink = "intent://"+location.host+location.pathname+"#Intent;scheme=https;package=com.android.chrome;end";
   let ic = `<img class="logo" src="icon-512.png" alt=""><h2>Hayvan Defteri</h2>`;
+  const gec = `<button class="gec" onclick="kurGec()">Şimdilik geç</button>`;
+
   if(durum==="bitti"){
     ic += `<p>✅ <b>Kuruldu!</b></p>
-      <div class="adim">Telefonun ana ekranında <b>🐄 Hayvan Defteri</b> simgesi çıktı.<br><br>Bundan sonra hep <b>o simgeden</b> aç.</div>
+      <div class="adim">Telefonun ana ekranında <b>🐄 Hayvan Defteri</b> simgesi çıktı.<br><br>Bu sayfayı kapat, bundan sonra hep <b>o simgeden</b> aç.</div>
       <button class="buyuk" onclick="kurEkrani(false)">Tamam</button>`;
-  } else if(IOS){
-    ic += `<p>Telefona kurmak için 3 adım:</p>
-      ${UYGULAMA_ICI?`<div class="adim"><b class="no">0</b>Önce bu sayfayı <b>Safari</b>'de aç (sağ üst/alt köşedeki pusula 🧭 simgesi).</div>`:""}
-      <div class="adim"><b class="no">1</b>Ekranın altındaki <b>Paylaş</b> düğmesine bas <span style="font-size:24px">⬆️</span></div>
-      <div class="adim"><b class="no">2</b>Aşağı kaydır, <b>"Ana Ekrana Ekle"</b> yazısına bas ➕</div>
-      <div class="adim"><b class="no">3</b>Sağ üstte <b>"Ekle"</b>ye bas. Bitti!</div>
-      <button class="gec" onclick="kurGec()">Şimdilik geç</button>`;
-  } else if(ANDROID && UYGULAMA_ICI){
-    ic += `<p>Kurmak için önce <b>Chrome</b>'da açılmalı.</p>
-      <a class="buyuk" style="text-decoration:none" href="${chromeLink}">🌐 Chrome'da aç</a>
-      <div class="adim">Düğme çalışmazsa: sağ üstteki <b>⋮</b> (üç nokta) → <b>"Chrome'da aç"</b> / <b>"Tarayıcıda aç"</b></div>
-      <button class="gec" onclick="kurGec()">Şimdilik geç</button>`;
-  } else if(durum==="elle"){
-    ic += `<p>Telefona kurmak için:</p>
-      <div class="adim"><b class="no">1</b>Sağ üstteki <b>⋮</b> (üç nokta) düğmesine bas</div>
-      <div class="adim"><b class="no">2</b><b>"Ana ekrana ekle"</b> veya <b>"Uygulamayı yükle"</b> yazısına bas</div>
-      <div class="adim"><b class="no">3</b><b>"Yükle"</b> / <b>"Ekle"</b> de. Bitti!</div>
-      <button class="gec" onclick="kurGec()">Şimdilik geç</button>`;
-  } else {
+  }
+  else if(durum==="bekle"){
+    ic += `<p style="margin-top:30px">⏳ Hazırlanıyor…</p>`;
+  }
+  else if(IOS){
+    ic += `<p>iPhone'a kurmak için:</p>
+      <div class="adim"><b class="no">1</b>Ekranın <b>en altındaki</b> şu simgeye bas: <span style="font-size:26px;vertical-align:middle">⬆️</span> <span class="kucuk" style="color:#fff">(kare içinde yukarı ok)</span><br><br>
+        <span style="font-size:16px">Bu simge yoksa, köşedeki <b>pusulaya 🧭</b> bas; sayfa Safari'de açılır, sonra ⬆️'ye bas.</span></div>
+      <div class="adim"><b class="no">2</b>Açılan listede aşağı kaydır, <b>"Ana Ekrana Ekle"</b>ye bas</div>
+      <div class="adim"><b class="no">3</b>Sağ üstteki <b>"Ekle"</b>ye bas. Bitti!</div>${gec}`;
+  }
+  else if(durum==="chrome"){
+    // Kurulum penceresi çıkmadı: büyük ihtimalle WhatsApp'ın içinde açıldı
+    ic += `<p>Kurulum <b>Chrome</b> içinde yapılır.</p>
+      <a class="buyuk" style="text-decoration:none" href="${chromeLinki()}">1️⃣ Chrome'da aç</a>
+      <p style="font-size:17px">Sayfa Chrome'da açılınca orada tekrar <b>"📲 Telefona Kur"</b>a bas.</p>
+      ${SAMSUNG?`<div class="adim">Samsung tarayıcısında da kurabilirsin: <b>en alttaki ☰</b> (üç çizgi) → <b>"Sayfayı ekle"</b> → <b>"Ana ekran"</b></div>`:""}
+      <div class="adim" style="font-size:16px">Olmazsa: <b>Chrome</b> uygulamasını aç, en üstteki adres yerine şunu yaz:<br><b style="font-size:19px;user-select:all">${ADRES}</b></div>
+      <button class="buyuk" style="background:rgba(255,255,255,.2);color:#fff;box-shadow:none;font-size:18px" onclick="kurBas()">📲 Tekrar dene</button>${gec}`;
+  }
+  else {
     ic += `<p>Hayvanların aşı, iğne, tohumlama ve doğum defteri.</p>
       <p>Telefonuna kur, internet olmadan da çalışsın 👇</p>
-      <button class="buyuk" onclick="kurBas()">📲 Telefona Kur</button>
-      <button class="gec" onclick="kurGec()">Şimdilik geç</button>`;
+      <button class="buyuk" onclick="kurBas()">📲 Telefona Kur</button>${gec}`;
   }
   $("#kurIc").innerHTML = ic;
   k.classList.add("acik");
 }
 async function kurBas(){
+  if(IOS){ kurEkrani("ios"); return; }
+  if(!kurulumIstegi){
+    kurEkrani("bekle");
+    // Chrome kurulum iznini birkaç saniye içinde verir; bekle
+    for(let i=0;i<20 && !kurulumIstegi;i++) await new Promise(r=>setTimeout(r,200));
+  }
   if(kurulumIstegi){
-    kurulumIstegi.prompt();
-    const r = await kurulumIstegi.userChoice; kurulumIstegi = null;
-    if(r.outcome==="accepted"){ localStorage.setItem("hd_kuruldu","1"); kurEkrani("bitti"); }
-  } else kurEkrani("elle");
+    const ist = kurulumIstegi; kurulumIstegi = null;
+    ist.prompt();
+    const r = await ist.userChoice;
+    kurEkrani(r.outcome==="accepted" ? "bitti" : undefined);
+  } else kurEkrani("chrome");
 }
 function kurGec(){ sessionStorage.setItem("hd_gec","1"); kurEkrani(false); if(location.hash.startsWith("#liste")||!location.hash) git("liste"); }
 function kurBandi(){
