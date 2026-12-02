@@ -20,7 +20,12 @@
   header{position:sticky;top:0;z-index:5;background:var(--yesil);color:#fff;padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px}
   header h1{font-size:21px;margin:0;flex:1}
   header button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:16px}
-  main{padding:12px 12px 110px;max-width:640px;margin:0 auto}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;overscroll-behavior-y:none}
+  button{cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+  button:active{filter:brightness(.92);transform:scale(.98)}
+  @media (min-width:520px){ html{background:#d9d4c7} body{box-shadow:0 0 30px rgba(0,0,0,.15)} }
+  main{padding:12px 12px 110px}
   .kart{background:var(--kart);border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.06);border:1px solid var(--cizgi)}
   .uyari{background:var(--sari);border-color:#f0dc8a;color:var(--sari2)}
   .uyari b{color:#5c4600}
@@ -49,7 +54,7 @@
   .olay .sil{border:0;background:none;color:var(--soluk);font-size:22px;padding:0 4px}
   .etiket{display:inline-block;font-size:13px;background:var(--yesil2);color:var(--yesil);border-radius:6px;padding:2px 7px;margin-top:4px;font-weight:600}
   .etiket.kirmizi{background:#fbe9e7;color:var(--kirmizi)}
-  nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--cizgi);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+  nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:#fff;border-top:1px solid var(--cizgi);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:6}
   nav button{flex:1;border:0;background:none;padding:10px 0 12px;font-size:14px;color:var(--soluk);font-weight:600}
   nav button span{display:block;font-size:24px}
   nav button.aktif{color:var(--yesil)}
@@ -63,6 +68,17 @@
   .yaklasan{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid #f0dc8a;cursor:pointer}
   .yaklasan:last-child{border-bottom:0}
   .kucuk{font-size:15px;color:var(--soluk);line-height:1.5}
+  /* Kurulum karşılama ekranı */
+  #kur{position:fixed;inset:0;z-index:30;background:var(--yesil);color:#fff;display:none;overflow:auto}
+  #kur.acik{display:block}
+  #kur .ic{max-width:480px;margin:0 auto;padding:calc(30px + env(safe-area-inset-top)) 22px 30px;text-align:center}
+  #kur .logo{width:110px;height:110px;border-radius:26px;margin:10px auto 14px;display:block;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+  #kur h2{font-size:28px;margin:0 0 6px}
+  #kur p{font-size:19px;line-height:1.45;margin:10px 0}
+  #kur .buyuk{display:block;width:100%;border:0;border-radius:16px;padding:20px;font-size:22px;font-weight:800;background:#fff;color:var(--yesil);margin-top:22px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  #kur .adim{background:rgba(255,255,255,.14);border-radius:14px;padding:14px 16px;text-align:left;font-size:19px;line-height:1.5;margin-top:12px}
+  #kur .adim b.no{display:inline-block;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:#fff;color:var(--yesil);margin-right:8px}
+  #kur .gec{background:none;border:0;color:rgba(255,255,255,.8);font-size:16px;margin-top:22px;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -77,6 +93,7 @@
 </nav>
 <div class="toast" id="toast"></div>
 <input type="file" id="dosya" accept=".json,application/json,text/plain" hidden>
+<div id="kur"><div class="ic" id="kurIc"></div></div>
 
 <script>
 "use strict";
@@ -175,7 +192,7 @@ function yedekUyarisi(){
 
 function listeEkrani(){
   $("#baslik").textContent = "🐄 Hayvan Defteri";
-  let html = yedekUyarisi();
+  let html = kurBandi() + yedekUyarisi();
 
   // Yaklaşan doğumlar
   const yak = V.hayvanlar.map(h=>({h, t:beklenenDogum(h)})).filter(x=>x.t && gunFark(x.t)<=45).sort((a,b)=>a.t.localeCompare(b.t));
@@ -418,11 +435,71 @@ function excelAl(){
   dosyaPaylas("﻿"+rows.join("\r\n"), `hayvan-kayitlari-${bugunStr()}.csv`, "text/csv");
 }
 
+/* ============ TELEFONA KURULUM ============ */
+const UA = navigator.userAgent;
+const IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+const ANDROID = /Android/i.test(UA);
+const UYGULAMA_ICI = /; wv\)|WhatsApp|FBAN|FBAV|Instagram/i.test(UA);   // WhatsApp vb. içinde açıldıysa
+const KURULU = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+let kurulumIstegi = null;
+window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); kurulumIstegi = e; });
+window.addEventListener("appinstalled", ()=>{ localStorage.setItem("hd_kuruldu","1"); kurEkrani("bitti"); });
+
+function kurEkrani(durum){
+  const k = $("#kur");
+  if(durum===false){ k.classList.remove("acik"); return; }
+  const chromeLink = "intent://"+location.host+location.pathname+"#Intent;scheme=https;package=com.android.chrome;end";
+  let ic = `<img class="logo" src="icon-512.png" alt=""><h2>Hayvan Defteri</h2>`;
+  if(durum==="bitti"){
+    ic += `<p>✅ <b>Kuruldu!</b></p>
+      <div class="adim">Telefonun ana ekranında <b>🐄 Hayvan Defteri</b> simgesi çıktı.<br><br>Bundan sonra hep <b>o simgeden</b> aç.</div>
+      <button class="buyuk" onclick="kurEkrani(false)">Tamam</button>`;
+  } else if(IOS){
+    ic += `<p>Telefona kurmak için 3 adım:</p>
+      ${UYGULAMA_ICI?`<div class="adim"><b class="no">0</b>Önce bu sayfayı <b>Safari</b>'de aç (sağ üst/alt köşedeki pusula 🧭 simgesi).</div>`:""}
+      <div class="adim"><b class="no">1</b>Ekranın altındaki <b>Paylaş</b> düğmesine bas <span style="font-size:24px">⬆️</span></div>
+      <div class="adim"><b class="no">2</b>Aşağı kaydır, <b>"Ana Ekrana Ekle"</b> yazısına bas ➕</div>
+      <div class="adim"><b class="no">3</b>Sağ üstte <b>"Ekle"</b>ye bas. Bitti!</div>
+      <button class="gec" onclick="kurGec()">Şimdilik geç</button>`;
+  } else if(ANDROID && UYGULAMA_ICI){
+    ic += `<p>Kurmak için önce <b>Chrome</b>'da açılmalı.</p>
+      <a class="buyuk" style="text-decoration:none" href="${chromeLink}">🌐 Chrome'da aç</a>
+      <div class="adim">Düğme çalışmazsa: sağ üstteki <b>⋮</b> (üç nokta) → <b>"Chrome'da aç"</b> / <b>"Tarayıcıda aç"</b></div>
+      <button class="gec" onclick="kurGec()">Şimdilik geç</button>`;
+  } else if(durum==="elle"){
+    ic += `<p>Telefona kurmak için:</p>
+      <div class="adim"><b class="no">1</b>Sağ üstteki <b>⋮</b> (üç nokta) düğmesine bas</div>
+      <div class="adim"><b class="no">2</b><b>"Ana ekrana ekle"</b> veya <b>"Uygulamayı yükle"</b> yazısına bas</div>
+      <div class="adim"><b class="no">3</b><b>"Yükle"</b> / <b>"Ekle"</b> de. Bitti!</div>
+      <button class="gec" onclick="kurGec()">Şimdilik geç</button>`;
+  } else {
+    ic += `<p>Hayvanların aşı, iğne, tohumlama ve doğum defteri.</p>
+      <p>Telefonuna kur, internet olmadan da çalışsın 👇</p>
+      <button class="buyuk" onclick="kurBas()">📲 Telefona Kur</button>
+      <button class="gec" onclick="kurGec()">Şimdilik geç</button>`;
+  }
+  $("#kurIc").innerHTML = ic;
+  k.classList.add("acik");
+}
+async function kurBas(){
+  if(kurulumIstegi){
+    kurulumIstegi.prompt();
+    const r = await kurulumIstegi.userChoice; kurulumIstegi = null;
+    if(r.outcome==="accepted"){ localStorage.setItem("hd_kuruldu","1"); kurEkrani("bitti"); }
+  } else kurEkrani("elle");
+}
+function kurGec(){ sessionStorage.setItem("hd_gec","1"); kurEkrani(false); if(location.hash.startsWith("#liste")||!location.hash) git("liste"); }
+function kurBandi(){
+  if(KURULU()) return "";
+  return `<div class="kart" style="background:var(--yesil);color:#fff;cursor:pointer;border:0" onclick="kurEkrani()">📲 <b>Telefona kur</b> — ana ekrana simge koy, internetsiz çalışsın</div>`;
+}
+
 /* ============ BAŞLAT ============ */
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>git(b.dataset.git));
 (function(){
   const [e,id] = location.hash.slice(1).split("/");
   git(["detay","duzenle"].includes(e)&&id ? e : (["liste","yeni","yedek"].includes(e)?e:"liste"), id);
+  if(!KURULU() && !sessionStorage.getItem("hd_gec") && (ANDROID||IOS)) kurEkrani();
 })();
 if("serviceWorker" in navigator && location.protocol.startsWith("http")){
   navigator.serviceWorker.register("sw.js").catch(()=>{});
