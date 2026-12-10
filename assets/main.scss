@@ -134,6 +134,34 @@ a:hover { text-decoration: underline; }
 }
 .post-content a[href$=".pdf"]:hover { background: #0256b9; text-decoration: none; }
 
+/* Ana sayfadaki slayt görüntüleyici ve indirme düğmesi */
+.home h2 {
+  color: $accent;
+  font-size: 1.3rem;
+  font-weight: 600;
+  margin-top: 28px;
+  padding-left: 12px;
+  border-left: 4px solid $accent;
+}
+.slides-frame {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid $line;
+  border-radius: 8px;
+  background: $bg;
+  margin: 12px 0 14px;
+}
+a.slides-download {
+  display: inline-block;
+  padding: 9px 18px;
+  background: $accent;
+  color: #fff;
+  border-radius: 6px;
+  font-weight: 600;
+}
+a.slides-download:hover { background: #0256b9; text-decoration: none; }
+
 /* Alt bilgi */
 .site-footer {
   background: #fff;
